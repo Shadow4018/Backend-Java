@@ -13,6 +13,10 @@ import java.util.List;
 public interface TranslationRepository extends JpaRepository<Translation, Integer> {
     List<Translation> findByTextKeyIdOrderByIdAsc(Integer textKeyId);
 
+    /** Lab 9: the translation together with its text key (fetched eagerly, so no open session is needed later). */
+    @Query("select t from Translation t join fetch t.textKey where t.id = :id")
+    java.util.Optional<Translation> findWithTextKeyById(@Param("id") Integer id);
+
     /** Lab 6: oldest translations with the given status, capped by {@code pageable} (batch size). */
     List<Translation> findByStatusOrderByIdAsc(TranslationStatus status, Pageable pageable);
 

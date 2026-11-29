@@ -28,6 +28,8 @@
     <modules>
         <!-- the only module several services may share: DTOs only, no logic -->
         <module>common</module>
+        <!-- Lab 9: the *.proto contract; both services depend on it -->
+        <module>contracts</module>
         <!-- independent, separately runnable services -->
         <module>core-service</module>
         <module>glossary-service</module>
@@ -44,10 +46,26 @@
         <jacoco.version>0.8.12</jacoco.version>
         <lombok.version>1.18.36</lombok.version>
         <mapstruct.version>1.6.3</mapstruct.version>
+        <!-- Lab 9: gRPC. protobuf must match the version grpc-protobuf pulls in. -->
+        <grpc.version>1.68.1</grpc.version>
+        <protobuf.version>3.25.5</protobuf.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <!-- Lab 9: one place that fixes the version of every io.grpc artifact -->
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-bom</artifactId>
+                <version>${grpc.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.java</groupId>
+                <artifactId>tms-contracts</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- one place that fixes the version of the shared module for every service -->
             <dependency>
                 <groupId>com.java</groupId>

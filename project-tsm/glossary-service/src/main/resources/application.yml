@@ -2,6 +2,11 @@ server:
   port: 8082
 
 app:
+  # Lab 9: gRPC-сервер (другий спосіб отримати ті самі дані, що й REST). ЗА ЗАМОВЧУВАННЯМ ВИМКНЕНИЙ;
+  # вмикається властивістю (напр. змінною середовища GRPC_ENABLED=true), порт - з налаштувань.
+  grpc:
+    enabled: ${GRPC_ENABLED:false}
+    port: ${GRPC_PORT:9092}
   cors:
     # браузерний UI віддає core-service (8081) і напряму викликає цей сервіс (8082)
     allowed-origins: http://localhost:8081

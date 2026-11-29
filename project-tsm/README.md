@@ -163,3 +163,60 @@ core-service (producer) --event--> RabbitMQ (tms.events) --queue--> notification
 4. Сценарій «споживач зупинений»: зупинити notification-service, двічі створити проєкт (відповідь 201 обидва рази),
    у http://localhost:15672 → Queues черга `notification.project-created` має `Ready = 2`; запустити сервіс —
    черга спорожніє, у `/api/notifications` дві нові події.
+
+
+## Lab 9 — міжсервісна взаємодія (HTTP / gRPC)
+
+`core-service` (сервіс A) питає дані в `glossary-service` (сервіс B) **через власні інтерфейси-порти**, а спосіб
+виклику (REST чи gRPC) вибирається властивістю.
+
+```
+GlossaryInsightService ──► GlossaryLookup / GlossaryCatalog (порти)
+                                   │  app.glossary-client.adapter
+                    ┌──────────────┴──────────────┐
+             HTTP-адаптер                    gRPC-адаптер
+   (декларативний @HttpExchange-клієнт)   (стаб TermServiceGrpc, deadline)
+                    │                              │
+        GET :8082/api/glossary…            gRPC :9092  (glossary.proto)
+```
+
+| Бізнес-дія в core-service (GET, без токена) | Що бере з glossary-service | Порт |
+|---|---|---|
+| `/api/text-keys/{id}/glossary-suggestion` — підказка перекладу для ключа | один термін | `GlossaryLookup` |
+| `/api/translations/{id}/glossary-check` — чи переклад збігається з глосарієм | один термін | `GlossaryLookup` |
+| `/api/projects/{id}/glossary-coverage` — скільки ключів проєкту є в глосарії | усі терміни (1 виклик) | `GlossaryCatalog` |
+
+**Контракт gRPC** — один файл `contracts/src/main/proto/glossary.proto` (модуль `tms-contracts`); від нього залежать обидва
+сервіси. Java-класи **генеруються під час `mvn compile`** (`contracts/target/generated-sources`) і в репозиторії не зберігаються.
+
+**gRPC-сервер** (`glossary-service`) стартує й зупиняється разом із застосунком, **за замовчуванням вимкнений**:
+вмикається `app.grpc.enabled=true` (змінна `GRPC_ENABLED`), порт — `app.grpc.port` (`GRPC_PORT`, 9092).
+Немає терміна → статус `NOT_FOUND`.
+
+**Вибір адаптера:** `app.glossary-client.adapter` = `http` | `grpc` (змінна `GLOSSARY_CLIENT_ADAPTER`). Невідоме
+значення (напр. `ftp`) або відсутній тайм-аут **зупиняє запуск**.
+
+**Адреси й тайм-аути** — лише в конфігурації (`application.yml`), з типовими значеннями для локального запуску;
+у Docker їх перевизначають змінні: `GLOSSARY_HTTP_URL`, `GLOSSARY_GRPC_TARGET` (див. `compose.yaml`, там — ім'я сервісу
+`glossary-service`). HTTP: `connect-timeout` 2s, `read-timeout` 3s; gRPC: `deadline` 3s на кожен виклик.
+
+**Помилки.** «Не знайдено» → `GlossaryTermNotFoundException` → **404**. «Недоступно» (відмова з'єднання, тайм-аут/deadline,
+будь-який 5xx або статус, відмінний від NOT_FOUND) → `GlossaryUnavailableException` → **503**. Це робить єдиний
+`GlobalExceptionHandler`; `RestClientException`/`StatusRuntimeException` не виходять за межі адаптерів.
+
+### Перевірка вручну
+```powershell
+# 1) HTTP-режим (за замовчуванням): glossary-service і core-service запущені як раніше
+curl http://localhost:8082/api/glossary/by-term?term=sinner          # прямий REST glossary-service
+curl http://localhost:8081/api/text-keys/1/glossary-suggestion       # core -> glossary по HTTP
+
+# 2) gRPC-режим
+$env:GRPC_ENABLED="true"; mvn -pl glossary-service spring-boot:run   # у лозі: "gRPC server started on port 9092"
+$env:GLOSSARY_CLIENT_ADAPTER="grpc"; mvn -pl core-service spring-boot:run
+curl http://localhost:8081/api/text-keys/1/glossary-suggestion       # та сама відповідь, але через gRPC
+
+# 3) недоступність: зупинити glossary-service -> ті самі виклики core дають 503; неіснуючий термін -> 404
+# 4) невідомий адаптер: $env:GLOSSARY_CLIENT_ADAPTER="ftp" -> core-service не стартує
+```
+Перший `mvn` завантажить `protoc` (потрібен інтернет). Якщо IDE не бачить згенерованих класів — виконайте
+`mvn clean install -DskipTests` і перезавантажте Java-проєкт.

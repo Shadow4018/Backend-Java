@@ -1,6 +1,8 @@
 package com.java.tms.exception;
 
 import com.java.tms.async.TaskOverloadedException;
+import com.java.tms.glossaryclient.GlossaryTermNotFoundException;
+import com.java.tms.glossaryclient.GlossaryUnavailableException;
 import com.java.tms.common.dto.ApplicationErrorResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -39,6 +41,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(TaskOverloadedException.class)
     public ResponseEntity<ApplicationErrorResponse> handleTaskOverloaded(TaskOverloadedException ex) {
         log.warn("Task rejected by a saturated executor: {}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.SERVICE_UNAVAILABLE.value()), HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    // Lab 9: the ONLY place that turns glossary-client failures into HTTP. Whatever transport the glossary
+    // is reached by (REST or gRPC), the rest of the application sees just these two exceptions - never
+    // RestClientException, FeignException or StatusRuntimeException.
+    @ExceptionHandler(GlossaryTermNotFoundException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleGlossaryTermNotFound(GlossaryTermNotFoundException ex) {
+        log.info("{}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.NOT_FOUND.value()), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(GlossaryUnavailableException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleGlossaryUnavailable(GlossaryUnavailableException ex) {
+        log.warn("Glossary service unavailable: {}", ex.getMessage());
         return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.SERVICE_UNAVAILABLE.value()), HttpStatus.SERVICE_UNAVAILABLE);
     }
 }

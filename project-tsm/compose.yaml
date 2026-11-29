@@ -62,8 +62,14 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      glossary-service:
+        condition: service_started
     environment:
       RABBITMQ_HOST: rabbitmq
+      # Lab 9: in Docker the glossary is reached by its compose SERVICE NAME, not by "localhost"
+      GLOSSARY_CLIENT_ADAPTER: ${GLOSSARY_CLIENT_ADAPTER:-http}   # http | grpc
+      GLOSSARY_HTTP_URL: http://glossary-service:8082
+      GLOSSARY_GRPC_TARGET: glossary-service:9092
       DB_PASSWORD: ${DB_PASSWORD:-root}
       SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/tms_db?characterEncoding=UTF-8
       # server-to-server calls to Keycloak use the compose name; the issuer stays the browser-facing
@@ -84,11 +90,15 @@ services:
       mariadb:
         condition: service_healthy
     environment:
+      # Lab 9: the gRPC server is OFF by default; it is switched on here and listens on GRPC_PORT
+      GRPC_ENABLED: ${GRPC_ENABLED:-true}
+      GRPC_PORT: 9092
       DB_PASSWORD: ${DB_PASSWORD:-root}
       SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/tms_glossary_db?createDatabaseIfNotExist=true&characterEncoding=UTF-8
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/certs
     ports:
       - "8082:8082"
+      - "9092:9092"
 
   notification-service:
     profiles: ["apps"]

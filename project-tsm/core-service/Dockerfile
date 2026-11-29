@@ -11,10 +11,12 @@ WORKDIR /workspace
 # poms first, so the dependency download is cached unless a pom changes
 COPY pom.xml pom.xml
 COPY common/pom.xml common/pom.xml
+COPY contracts/pom.xml contracts/pom.xml
 COPY core-service/pom.xml core-service/pom.xml
 COPY glossary-service/pom.xml glossary-service/pom.xml
 COPY notification-service/pom.xml notification-service/pom.xml
 COPY common/src common/src
+COPY contracts/src contracts/src
 COPY core-service/src core-service/src
 RUN mvn -B -ntp -pl core-service -am -DskipTests package
 

@@ -23,6 +23,13 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.BAD_REQUEST.value()), HttpStatus.BAD_REQUEST);
     }
 
+    /** Lab 9: an unknown term is "not found" (404), the same meaning gRPC expresses with NOT_FOUND. */
+    @ExceptionHandler(GlossaryTermNotFoundException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleTermNotFound(GlossaryTermNotFoundException ex) {
+        log.info("{}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.NOT_FOUND.value()), HttpStatus.NOT_FOUND);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApplicationErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         log.warn("Validation failed: {}", ex.getMessage());

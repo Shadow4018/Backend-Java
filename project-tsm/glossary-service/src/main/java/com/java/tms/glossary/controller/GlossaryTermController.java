@@ -23,6 +23,12 @@ public class GlossaryTermController {
         return glossaryTermService.listAll();
     }
 
+    /** Lab 9: REST twin of the gRPC method GetTerm - 200 with the term or 404 if the glossary lacks it. */
+    @GetMapping("/by-term")
+    public GlossaryTermResponse findByTerm(@RequestParam("term") String term) {
+        return glossaryTermService.findByTerm(term);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public GlossaryTermResponse create(@Valid @RequestBody GlossaryTermCreateRequest request) {
