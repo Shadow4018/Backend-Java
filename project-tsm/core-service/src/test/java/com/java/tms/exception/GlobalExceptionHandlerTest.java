@@ -2,6 +2,8 @@ package com.java.tms.exception;
 
 import com.java.tms.async.TaskOverloadedException;
 import com.java.tms.common.dto.ApplicationErrorResponse;
+import com.java.tms.glossaryclient.GlossaryTermNotFoundException;
+import com.java.tms.glossaryclient.GlossaryUnavailableException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -85,5 +87,28 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getMessage()).isEqualTo("name: must not be blank");
+    }
+
+    @Test
+    void handleGlossaryTermNotFound_returns404() {
+        // Lab 9: "not found" from the glossary, whichever transport reported it
+        ResponseEntity<ApplicationErrorResponse> response =
+                handler.handleGlossaryTermNotFound(new GlossaryTermNotFoundException("Sinner"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo(404);
+        assertThat(response.getBody().getMessage()).contains("Sinner");
+    }
+
+    @Test
+    void handleGlossaryUnavailable_returns503() {
+        ResponseEntity<ApplicationErrorResponse> response = handler.handleGlossaryUnavailable(
+                new GlossaryUnavailableException("Glossary service is unavailable (gRPC DEADLINE_EXCEEDED)"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo(503);
+        assertThat(response.getBody().getError()).isEqualTo("GlossaryUnavailableException");
     }
 }

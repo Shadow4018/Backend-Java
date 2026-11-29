@@ -50,6 +50,15 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-quartz</artifactId>
         </dependency>
+        <!-- Lab 9: the gRPC contract (generated stubs) and the transport used by the gRPC client adapter -->
+        <dependency>
+            <groupId>com.java</groupId>
+            <artifactId>tms-contracts</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+        </dependency>
         <!-- Lab 8: RabbitMQ client (Spring AMQP) - the service PUBLISHES domain events -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -4,6 +4,7 @@ import com.java.tms.glossary.aop.Cached;
 import com.java.tms.glossary.dto.GlossaryTermCreateRequest;
 import com.java.tms.glossary.dto.GlossaryTermResponse;
 import com.java.tms.glossary.mapper.GlossaryTermMapper;
+import com.java.tms.glossary.exception.GlossaryTermNotFoundException;
 import com.java.tms.glossary.model.GlossaryTerm;
 import com.java.tms.glossary.repository.GlossaryTermRepository;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,23 @@ public class GlossaryTermService {
         return glossaryTermRepository.findAll().stream()
                 .map(glossaryTermMapper::toResponse)
                 .toList();
+    }
+
+    /**
+     * Lab 9: the single lookup used by BOTH the REST endpoint and the gRPC method, so the two
+     * transports can never disagree about what a term is.
+     *
+     * @throws IllegalArgumentException      if {@code term} is blank
+     * @throws GlossaryTermNotFoundException if the glossary does not contain it
+     */
+    @Transactional(readOnly = true)
+    public GlossaryTermResponse findByTerm(String term) {
+        if (term == null || term.isBlank()) {
+            throw new IllegalArgumentException("term must not be blank");
+        }
+        return glossaryTermRepository.findFirstByTermIgnoreCaseOrderByIdAsc(term.trim())
+                .map(glossaryTermMapper::toResponse)
+                .orElseThrow(() -> new GlossaryTermNotFoundException(term.trim()));
     }
 
     @Transactional
