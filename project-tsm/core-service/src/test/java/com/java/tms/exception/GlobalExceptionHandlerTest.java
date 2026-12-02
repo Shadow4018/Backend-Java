@@ -2,6 +2,7 @@ package com.java.tms.exception;
 
 import com.java.tms.async.TaskOverloadedException;
 import com.java.tms.common.dto.ApplicationErrorResponse;
+import com.java.tms.glossaryclient.GlossaryCircuitOpenException;
 import com.java.tms.glossaryclient.GlossaryTermNotFoundException;
 import com.java.tms.glossaryclient.GlossaryUnavailableException;
 import org.junit.jupiter.api.Test;
@@ -110,5 +111,17 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getStatus()).isEqualTo(503);
         assertThat(response.getBody().getError()).isEqualTo("GlossaryUnavailableException");
+    }
+
+    @Test
+    void handleGlossaryCircuitOpen_returns503_withTheReasonInTheMessage() {
+        ResponseEntity<ApplicationErrorResponse> response = handler.handleGlossaryCircuitOpen(
+                new GlossaryCircuitOpenException("find term", new RuntimeException("open")));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo(503);
+        assertThat(response.getBody().getError()).isEqualTo("GlossaryCircuitOpenException");
+        assertThat(response.getBody().getMessage()).contains("circuit breaker");
     }
 }

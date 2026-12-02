@@ -1,6 +1,7 @@
 package com.java.tms.glossaryclient.http;
 
 import com.java.tms.glossaryclient.GlossaryCatalog;
+import com.java.tms.glossaryclient.GlossaryClientBeans;
 import com.java.tms.glossaryclient.GlossaryClientProperties;
 import com.java.tms.glossaryclient.GlossaryLookup;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -37,13 +38,13 @@ public class HttpGlossaryClientConfig {
                 .createClient(GlossaryHttpApi.class);
     }
 
-    @Bean
-    public GlossaryLookup glossaryLookup(GlossaryHttpApi api) {
+    @Bean(name = GlossaryClientBeans.LOOKUP_ADAPTER, autowireCandidate = false)
+    public GlossaryLookup glossaryLookupAdapter(GlossaryHttpApi api) {
         return new HttpGlossaryLookup(api);
     }
 
-    @Bean
-    public GlossaryCatalog glossaryCatalog(GlossaryHttpApi api) {
+    @Bean(name = GlossaryClientBeans.CATALOG_ADAPTER, autowireCandidate = false)
+    public GlossaryCatalog glossaryCatalogAdapter(GlossaryHttpApi api) {
         return new HttpGlossaryCatalog(api);
     }
 }

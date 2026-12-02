@@ -1,3 +1,23 @@
+x-core-environment: &core-environment
+  RABBITMQ_HOST: rabbitmq
+  # Lab 9: in Docker the glossary is reached by its compose SERVICE NAME, not by "localhost"
+  GLOSSARY_CLIENT_ADAPTER: ${GLOSSARY_CLIENT_ADAPTER:-http}   # http | grpc
+  GLOSSARY_HTTP_URL: http://glossary-service:8082
+  GLOSSARY_GRPC_TARGET: glossary-service:9092
+  DB_PASSWORD: ${DB_PASSWORD:-root}
+  SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/tms_db?characterEncoding=UTF-8
+  # server-to-server calls to Keycloak use the compose name; the issuer stays the browser-facing
+  # http://localhost:8080/... so tokens obtained from the host are still accepted
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/certs
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKENURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/token
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWKSETURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/certs
+  SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USERINFOURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/userinfo
+  # Lab 10: the schedule of the purge job (see application.yml); override to see the two instances compete,
+  # e.g. $env:IDEMPOTENCY_PURGE_CRON="0/10 * * * * *" before `docker compose up`
+  IDEMPOTENCY_PURGE_CRON: ${IDEMPOTENCY_PURGE_CRON:-0 */5 * * * *}
+  IDEMPOTENCY_PURGE_LOCK_AT_LEAST_FOR: ${IDEMPOTENCY_PURGE_LOCK_AT_LEAST_FOR:-PT1M}
+  IDEMPOTENCY_PURGE_DEMO_DELAY: ${IDEMPOTENCY_PURGE_DEMO_DELAY:-0s}
+
 services:
   mariadb:
     image: mariadb:11.4
@@ -64,22 +84,30 @@ services:
         condition: service_healthy
       glossary-service:
         condition: service_started
-    environment:
-      RABBITMQ_HOST: rabbitmq
-      # Lab 9: in Docker the glossary is reached by its compose SERVICE NAME, not by "localhost"
-      GLOSSARY_CLIENT_ADAPTER: ${GLOSSARY_CLIENT_ADAPTER:-http}   # http | grpc
-      GLOSSARY_HTTP_URL: http://glossary-service:8082
-      GLOSSARY_GRPC_TARGET: glossary-service:9092
-      DB_PASSWORD: ${DB_PASSWORD:-root}
-      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/tms_db?characterEncoding=UTF-8
-      # server-to-server calls to Keycloak use the compose name; the issuer stays the browser-facing
-      # http://localhost:8080/... so tokens obtained from the host are still accepted
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/certs
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKENURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/token
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_JWKSETURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/certs
-      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_USERINFOURI: http://keycloak:8080/realms/course-realm/protocol/openid-connect/userinfo
+    environment: *core-environment
     ports:
       - "8081:8081"
+
+  # ---------------------------------------------------------------------------------------------
+  # Lab 10, task 3: the SECOND instance of core-service (same image, same database). Only to demonstrate that the
+  # scheduled method (ShedLock) runs on ONE instance at a time:
+  #     docker compose --profile apps up -d --build
+  #     docker compose logs -f core-service core-service-2
+  # Quartz (Lab 6) is not clustered, so it is switched off in this second instance.
+  # ---------------------------------------------------------------------------------------------
+  core-service-2:
+    profiles: ["apps"]
+    build:
+      context: .
+      dockerfile: core-service/Dockerfile
+    depends_on:
+      core-service:
+        condition: service_started
+    environment:
+      <<: *core-environment
+      SPRING_QUARTZ_AUTOSTARTUP: "false"
+    ports:
+      - "8084:8081"
 
   glossary-service:
     profiles: ["apps"]

@@ -1,6 +1,7 @@
 package com.java.tms.exception;
 
 import com.java.tms.async.TaskOverloadedException;
+import com.java.tms.glossaryclient.GlossaryCircuitOpenException;
 import com.java.tms.glossaryclient.GlossaryTermNotFoundException;
 import com.java.tms.glossaryclient.GlossaryUnavailableException;
 import com.java.tms.common.dto.ApplicationErrorResponse;
@@ -56,6 +57,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(GlossaryUnavailableException.class)
     public ResponseEntity<ApplicationErrorResponse> handleGlossaryUnavailable(GlossaryUnavailableException ex) {
         log.warn("Glossary service unavailable: {}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.SERVICE_UNAVAILABLE.value()), HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
+    // Lab 10: the circuit breaker around the glossary is open. The fallback turned the "rejected" state into this OWN
+    // exception; here it becomes 503 with a message that explains the reason (the call never reached the glossary).
+    // More specific than the handler above, so Spring picks this one for it.
+    @ExceptionHandler(GlossaryCircuitOpenException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleGlossaryCircuitOpen(GlossaryCircuitOpenException ex) {
+        log.warn("Glossary call rejected, circuit breaker is open: {}", ex.getMessage());
         return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.SERVICE_UNAVAILABLE.value()), HttpStatus.SERVICE_UNAVAILABLE);
     }
 }

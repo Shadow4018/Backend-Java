@@ -1,6 +1,7 @@
 package com.java.tms.glossaryclient.grpc;
 
 import com.java.tms.glossaryclient.GlossaryCatalog;
+import com.java.tms.glossaryclient.GlossaryClientBeans;
 import com.java.tms.glossaryclient.GlossaryClientProperties;
 import com.java.tms.glossaryclient.GlossaryLookup;
 import io.grpc.ManagedChannel;
@@ -30,13 +31,13 @@ public class GrpcGlossaryClientConfig {
         return builder.build(); // connects lazily, on the first call
     }
 
-    @Bean
-    public GlossaryLookup glossaryLookup(ManagedChannel glossaryChannel, GlossaryClientProperties properties) {
+    @Bean(name = GlossaryClientBeans.LOOKUP_ADAPTER, autowireCandidate = false)
+    public GlossaryLookup glossaryLookupAdapter(ManagedChannel glossaryChannel, GlossaryClientProperties properties) {
         return new GrpcGlossaryLookup(glossaryChannel, properties.getGrpc().getDeadline());
     }
 
-    @Bean
-    public GlossaryCatalog glossaryCatalog(ManagedChannel glossaryChannel, GlossaryClientProperties properties) {
+    @Bean(name = GlossaryClientBeans.CATALOG_ADAPTER, autowireCandidate = false)
+    public GlossaryCatalog glossaryCatalogAdapter(ManagedChannel glossaryChannel, GlossaryClientProperties properties) {
         return new GrpcGlossaryCatalog(glossaryChannel, properties.getGrpc().getDeadline());
     }
 }

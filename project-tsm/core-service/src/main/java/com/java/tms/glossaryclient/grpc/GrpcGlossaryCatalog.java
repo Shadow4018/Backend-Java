@@ -32,8 +32,7 @@ public class GrpcGlossaryCatalog implements GlossaryCatalog {
                     .map(t -> new GlossaryTermInfo(t.getId(), t.getTerm(), t.getTranslation(), t.getDescription()))
                     .toList();
         } catch (StatusRuntimeException ex) {
-            throw new GlossaryUnavailableException(
-                    "Glossary service is unavailable (gRPC " + ex.getStatus().getCode() + ")", ex);
+            throw GrpcFailures.unavailable(ex);
         }
     }
 }

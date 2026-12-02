@@ -40,8 +40,7 @@ public class GrpcGlossaryLookup implements GlossaryLookup {
             if (ex.getStatus().getCode() == Status.Code.NOT_FOUND) {
                 throw new GlossaryTermNotFoundException(term);
             }
-            throw new GlossaryUnavailableException(
-                    "Glossary service is unavailable (gRPC " + ex.getStatus().getCode() + ")", ex);
+            throw GrpcFailures.unavailable(ex);
         }
     }
 }

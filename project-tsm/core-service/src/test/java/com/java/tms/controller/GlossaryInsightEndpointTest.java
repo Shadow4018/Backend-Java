@@ -48,9 +48,11 @@ class GlossaryInsightEndpointTest {
     @Autowired
     private TranslationRepository translationRepository;
 
-    @MockitoBean
+    // Lab 10: the application injects the resilient DECORATORS (@Primary); they are replaced by name, so these
+    // tests keep checking only the 404/503 mapping, with no retry/breaker in between
+    @MockitoBean(name = "resilientGlossaryLookup")
     private GlossaryLookup glossaryLookup;
-    @MockitoBean
+    @MockitoBean(name = "resilientGlossaryCatalog")
     private GlossaryCatalog glossaryCatalog;
 
     private Integer projectId;

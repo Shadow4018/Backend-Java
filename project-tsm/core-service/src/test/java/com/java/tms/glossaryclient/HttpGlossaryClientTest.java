@@ -51,8 +51,8 @@ class HttpGlossaryClientTest {
 
         HttpGlossaryClientConfig config = new HttpGlossaryClientConfig();
         GlossaryHttpApi api = config.glossaryHttpApi(properties);
-        lookup = config.glossaryLookup(api);
-        catalog = config.glossaryCatalog(api);
+        lookup = config.glossaryLookupAdapter(api);
+        catalog = config.glossaryCatalogAdapter(api);
     }
 
     @Test

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Lab 10, task 2: збережені відповіді для заголовка Idempotency-Key.
+        Ключ прив'язаний до КОРИСТУВАЧА: унікальність - це пара (username, idempotency_key), тому однаковий ключ
+        від двох різних користувачів - це два окремі запити. Саме ця унікальність робить "захоплення" ключа
+        атомарним: з двох паралельних запитів з одним ключем INSERT вдасться лише одному.
+        Статуси: IN_PROGRESS (запит ще виконується) і COMPLETED (відповідь збережена).
+    -->
+    <changeSet id="007-create-idempotency-keys" author="tms">
+        <createTable tableName="idempotency_keys">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(190)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="idempotency_key" type="VARCHAR(128)">
+                <constraints nullable="false"/>
+            </column>
+            <!-- SHA-256 (hex) методу, шляху і тіла запиту: той самий ключ з ІНШИМ запитом - помилка клієнта -->
+            <column name="request_hash" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="response_status" type="INT"/>
+            <column name="response_content_type" type="VARCHAR(255)"/>
+            <column name="response_body" type="CLOB"/>
+            <column name="created_at" type="DATETIME">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="idempotency_keys" columnNames="username, idempotency_key"
+                             constraintName="uq_idempotency_user_key"/>
+        <createIndex tableName="idempotency_keys" indexName="idx_idempotency_created_at">
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
