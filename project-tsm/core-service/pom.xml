@@ -59,6 +59,20 @@
             <groupId>io.grpc</groupId>
             <artifactId>grpc-netty-shaded</artifactId>
         </dependency>
+        <!-- Lab 10: retry + circuit breaker around the glossary calls (annotations work through Spring AOP, starter above) -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-spring-boot3</artifactId>
+        </dependency>
+        <!-- Lab 10: ShedLock - a scheduled method runs on ONE instance at a time (lock lives in the database) -->
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+        </dependency>
         <!-- Lab 8: RabbitMQ client (Spring AMQP) - the service PUBLISHES domain events -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -8,5 +8,7 @@
     <include file="db/changelog/001-initial-schema.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/002-seed-data.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/003-quartz-schema.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/004-idempotency-keys.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/005-shedlock.xml" relativeToChangelogFile="false"/>
 
 </databaseChangeLog>

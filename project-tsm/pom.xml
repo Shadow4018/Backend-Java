@@ -49,6 +49,9 @@
         <!-- Lab 9: gRPC. protobuf must match the version grpc-protobuf pulls in. -->
         <grpc.version>1.68.1</grpc.version>
         <protobuf.version>3.25.5</protobuf.version>
+        <!-- Lab 10: fault tolerance (retry + circuit breaker) and a cluster-wide lock for scheduled methods -->
+        <resilience4j.version>2.3.0</resilience4j.version>
+        <shedlock.version>6.8.0</shedlock.version>
     </properties>
 
     <dependencyManagement>
@@ -60,6 +63,22 @@
                 <version>${grpc.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- Lab 10 -->
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-spring-boot3</artifactId>
+                <version>${resilience4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.javacrumbs.shedlock</groupId>
+                <artifactId>shedlock-spring</artifactId>
+                <version>${shedlock.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.javacrumbs.shedlock</groupId>
+                <artifactId>shedlock-provider-jdbc-template</artifactId>
+                <version>${shedlock.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.java</groupId>

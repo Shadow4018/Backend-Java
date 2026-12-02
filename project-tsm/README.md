@@ -220,3 +220,44 @@ curl http://localhost:8081/api/text-keys/1/glossary-suggestion       # та са
 ```
 Перший `mvn` завантажить `protoc` (потрібен інтернет). Якщо IDE не бачить згенерованих класів — виконайте
 `mvn clean install -DskipTests` і перезавантажте Java-проєкт.
+
+## Lab 10 — стійкість (Resilience4j, Idempotency-Key, ShedLock)
+
+### 1. Resilience4j навколо glossary-клієнта (три бізнес-дії з Lab 9)
+Дві пари класів **декорують порти** з Lab 9: `ResilientGlossaryLookup` (реалізує `GlossaryLookup`) і
+`ResilientGlossaryCatalog` (реалізує `GlossaryCatalog`). Кожен огортає адаптер (REST або gRPC), обраний у Lab 9, і має
+анотації `@Retry` та `@CircuitBreaker`. `GlossaryInsightService` і контролери **не змінювалися** та про типи Resilience4j не
+знають: вони інжектять порт, а Spring дає їм декоратор (`@Primary`); справжній адаптер доступний під іменем
+`glossaryLookupAdapter` / `glossaryCatalogAdapter`. Порядок: `Retry( CircuitBreaker( адаптер ) )` — кожна спроба
+проходить через breaker.
+
+| Що | Як |
+|---|---|
+| **Retry — лише тимчасові збої** | повторюється тільки `GlossaryTransientException` (відмова з'єднання, тайм-аут/deadline, 5xx, gRPC `UNAVAILABLE`/`DEADLINE_EXCEEDED`…). «Терміна немає» (404), «breaker відкритий» і остаточні відмови (HTTP 400/401, gRPC `INVALID_ARGUMENT`) **не повторюються** |
+| **Circuit Breaker** | вікно з 6 викликів, поріг 50 %, не менше 4 викликів до оцінки; у стані `OPEN` 15 с виклики відхиляються, **не доходячи до glossary-service**; потім `HALF_OPEN` пропускає 2 пробні виклики — вдалі замикають breaker, невдалі відкривають знову |
+| **«Не знайдено» — не збій** | `GlossaryTermNotFoundException` у breaker не рахується помилкою (рахується лише `GlossaryUnavailableException`) |
+| **Fallback** | коли breaker відкритий, fallback кидає **власний** `GlossaryCircuitOpenException` (не `CallNotPermittedException`, не RuntimeException адаптера). `GlobalExceptionHandler` віддає **503** із текстом «Glossary service is temporarily disabled by the circuit breaker…» |
+| **Усі числа — у YAML** | `application.yml` → `resilience4j.retry.instances.glossary` і `resilience4j.circuitbreaker.instances.glossary` (кількість спроб, пауза, розмір вікна, поріг, тривалість `OPEN`, кількість пробних викликів). У коді чисел немає |
+| **Логи** | `ResilienceEventLogging`: окремий запис на **кожну повторну спробу** (`[retry:glossary] attempt 1 of 3 failed…`) і на **кожну зміну стану** breaker-а (`[circuit-breaker:glossary] CLOSED -> OPEN`) |
+
+Обидва порти використовують **один** breaker (`glossary`): це один віддалений сервіс, і оцінювати його треба загалом.
+Стан breaker-а видно на `http://localhost:8081/actuator/circuitbreakers`.
+
+### 2. Idempotency-Key — `POST /api/projects`
+Ендпоінт створює проєкт і приймає заголовок `Idempotency-Key` (реалізація — сервлет-фільтр `IdempotencyFilter`,
+таблиця `idempotency_keys`, Liquibase `004-idempotency-keys.xml`).
+* перший запит із ключем виконується, **відповідь (статус, тип, тіло) зберігається**;
+* повторний запит із тим самим ключем отримує **ту саму збережену відповідь** + заголовок `Idempotent-Replayed: true`,
+  контролер не викликається, **другий проєкт не створюється**;
+* ключ **прив'язаний до користувача**: унікальність — пара `(username, idempotency_key)`;
+* відповіді **5xx не зберігаються** (ключ звільняється, клієнт може повторити); 4xx зберігаються;
+* запит **без заголовка** працює як раніше;
+* той самий ключ із іншим тілом → `422`; той самий ключ, поки перший запит ще виконується → `409`;
+  відповідь старша за `app.idempotency.ttl` (24 год) не відтворюється.
+
+### 3. ShedLock — запланований метод
+`IdempotencyPurgeJob.purgeExpiredKeys()` (`@Scheduled`, cron з конфігурації) прибирає прострочені ключі. Він захищений
+`@SchedulerLock(name = "idempotencyPurge", lockAtMostFor, lockAtLeastFor)`; блокування зберігаються в БД, у таблиці
+`shedlock` (Liquibase `005-shedlock.xml`, `JdbcTemplateLockProvider` у `SchedulerLockConfig`, час береться з годинника БД).
+Два інстанси змагаються за один рядок таблиці: один виконує метод, інший пропускає цей запуск.
+> Quartz із Lab 6 **не кластерний**, тому в другому інстансі його вимкнено (`spring.quartz.auto-startup=false`).

@@ -19,13 +19,13 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 @Conditional(UnknownAdapterConfig.UnknownAdapter.class)
 public class UnknownAdapterConfig {
 
-    @Bean
-    public GlossaryLookup glossaryLookup(GlossaryClientProperties properties) {
+    @Bean(name = GlossaryClientBeans.LOOKUP_ADAPTER, autowireCandidate = false)
+    public GlossaryLookup glossaryLookupAdapter(GlossaryClientProperties properties) {
         throw unsupported(properties);
     }
 
-    @Bean
-    public GlossaryCatalog glossaryCatalog(GlossaryClientProperties properties) {
+    @Bean(name = GlossaryClientBeans.CATALOG_ADAPTER, autowireCandidate = false)
+    public GlossaryCatalog glossaryCatalogAdapter(GlossaryClientProperties properties) {
         throw unsupported(properties);
     }
 

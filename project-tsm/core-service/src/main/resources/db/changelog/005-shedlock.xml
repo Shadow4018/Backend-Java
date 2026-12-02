@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Lab 10, task 3: таблиця блокувань ShedLock. Скрипт - зі сторінки ShedLock для JdbcTemplateLockProvider.
+        Мілісекунди (3) потрібні, щоб блокування на частки секунди працювали точно. Для MariaDB/MySQL і для H2
+        (тести) DDL записано окремо, бо тип "TIMESTAMP(3)" однаково працює в обох, а Liquibase-абстракція
+        для типів із точністю залежить від СУБД.
+    -->
+    <changeSet id="008-create-shedlock-mariadb" author="tms" dbms="mariadb,mysql">
+        <sql>
+            CREATE TABLE shedlock (
+                name VARCHAR(64) NOT NULL,
+                lock_until TIMESTAMP(3) NOT NULL,
+                locked_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                locked_by VARCHAR(255) NOT NULL,
+                PRIMARY KEY (name)
+            )
+        </sql>
+        <rollback>
+            <sql>DROP TABLE shedlock</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="008-create-shedlock-h2" author="tms" dbms="h2">
+        <sql>
+            CREATE TABLE shedlock (
+                name VARCHAR(64) NOT NULL,
+                lock_until TIMESTAMP(3) NOT NULL,
+                locked_at TIMESTAMP(3) NOT NULL,
+                locked_by VARCHAR(255) NOT NULL,
+                PRIMARY KEY (name)
+            )
+        </sql>
+        <rollback>
+            <sql>DROP TABLE shedlock</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
