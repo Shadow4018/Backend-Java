@@ -2,6 +2,8 @@ package com.java.tms.domain.model;
 
 import com.java.tms.domain.enums.ProjectStatus;
 import jakarta.persistence.*;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,7 +21,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "projects")
-public class Project {
+@Audited // Lab 11: history in projects_aud
+public class Project extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,6 +45,8 @@ public class Project {
     private ProjectStatus status = ProjectStatus.DRAFT;
 
     // один проєкт - багато текстових ключів
+    // the inverse side is not stored in the history: every TextKey revision already records its project_id
+    @NotAudited
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TextKey> textKeys = new ArrayList<>();
 }

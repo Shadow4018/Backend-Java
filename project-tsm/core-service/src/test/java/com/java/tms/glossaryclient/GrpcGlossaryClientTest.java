@@ -86,6 +86,10 @@ class GrpcGlossaryClientTest {
     void startFakeGlossary() throws IOException {
         server = ServerBuilder.forPort(0).addService(fake).build().start();
         channel = ManagedChannelBuilder.forAddress("localhost", server.getPort()).usePlaintext().build();
+        // Warm-up: the FIRST gRPC call in a JVM loads Netty/protobuf classes and can take longer than the 500 ms
+        // deadline below when the machine is busy (e.g. after hundreds of Spring tests) - that made the first test flaky.
+        TermServiceGrpc.newBlockingStub(channel).withDeadlineAfter(10, TimeUnit.SECONDS)
+                .getTerm(GetTermRequest.newBuilder().setTerm("warm-up").build());
         Duration deadline = Duration.ofMillis(500);
         lookup = new GrpcGlossaryLookup(channel, deadline);
         catalog = new GrpcGlossaryCatalog(channel, deadline);

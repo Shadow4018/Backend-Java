@@ -2,6 +2,7 @@ package com.java.tms.domain.model;
 
 import com.java.tms.domain.enums.TranslationStatus;
 import jakarta.persistence.*;
+import org.hibernate.envers.Audited;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,7 +17,8 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "translations")
-public class Translation {
+@Audited // Lab 11: history in translations_aud
+public class Translation extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

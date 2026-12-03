@@ -261,3 +261,88 @@ curl http://localhost:8081/api/text-keys/1/glossary-suggestion       # та са
 `shedlock` (Liquibase `005-shedlock.xml`, `JdbcTemplateLockProvider` у `SchedulerLockConfig`, час береться з годинника БД).
 Два інстанси змагаються за один рядок таблиці: один виконує метод, інший пропускає цей запуск.
 > Quartz із Lab 6 **не кластерний**, тому в другому інстансі його вимкнено (`spring.quartz.auto-startup=false`).
+
+### Перевірка вручну
+```powershell
+# --- 1) Retry + Circuit Breaker. glossary-service ЗУПИНЕНО, core-service запущено ---
+1..5 | ForEach-Object { curl.exe -s -o NUL -w "%{http_code}`n" http://localhost:8081/api/text-keys/1/glossary-suggestion }
+# 503 на кожен запит; у лозі core-service: 2 записи [retry:glossary] на запит, потім [circuit-breaker:glossary] CLOSED -> OPEN,
+# далі відповідь миттєва: "temporarily disabled by the circuit breaker"
+curl.exe http://localhost:8081/actuator/circuitbreakers
+# через 15 с запустіть glossary-service і повторіть запит двічі: OPEN -> HALF_OPEN -> CLOSED
+
+# --- 2) Idempotency-Key (потрібен токен адміна, як у попередніх лабораторних) ---
+$token = "ТОКЕН_АДМІНА"
+$h = @{ Authorization = "Bearer $token"; "Idempotency-Key" = "demo-1" }
+$b = '{"name":"Idempotency demo","sourceLanguage":"en","targetLanguage":"uk"}'
+$r1 = Invoke-WebRequest -UseBasicParsing -Method Post -Uri http://localhost:8081/api/projects -Headers $h -ContentType "application/json" -Body $b
+$r2 = Invoke-WebRequest -UseBasicParsing -Method Post -Uri http://localhost:8081/api/projects -Headers $h -ContentType "application/json" -Body $b
+$r1.StatusCode, $r2.StatusCode, $r2.Headers["Idempotent-Replayed"]   # 201, 201, true
+$r1.Content -eq $r2.Content                                           # True - та сама відповідь
+(Invoke-RestMethod http://localhost:8081/api/projects | Where-Object name -eq "Idempotency demo").Count   # 1, а не 2
+
+# --- 3) ShedLock: два інстанси ---
+$env:IDEMPOTENCY_PURGE_CRON = "0/10 * * * * *"            # щоразу на 0, 10, 20... секунді
+$env:IDEMPOTENCY_PURGE_LOCK_AT_LEAST_FOR = "PT8S"
+$env:IDEMPOTENCY_PURGE_DEMO_DELAY = "4s"                  # метод "працює" 4 с - видно, що інший не втручається
+mvn -pl core-service spring-boot:run                      # вікно 1 (порт 8081)
+mvn -pl core-service spring-boot:run "-Dspring-boot.run.arguments=--server.port=8083 --spring.quartz.auto-startup=false"   # вікно 2
+# у логах: "[shedlock] idempotency purge STARTED on instance [..., port 8081|8083]" - у кожну мить лише в ОДНОМУ вікні;
+# в іншому - DEBUG "Not executing 'idempotencyPurge'. It's locked."
+# у БД: SELECT * FROM shedlock;   -> один рядок idempotencyPurge, locked_by = ім'я того, хто виконує
+```
+У Docker: `docker compose --profile apps up -d --build`, потім `docker compose logs -f core-service core-service-2`
+(`core-service-2` — другий інстанс, порт 8084; змінні `IDEMPOTENCY_PURGE_*` задайте до `up`).
+
+---
+
+# Lab 11 — Auditing (Spring Data auditing, Envers, Spring Batch)
+
+| Завдання | Де |
+|---|---|
+| 1-3 Поля аудиту `createdAt/createdBy/updatedAt/updatedBy`, `AuditorAware`, користувач із `SecurityContext`, випадок "користувача немає" | `audit/AuditorResolver`, `audit/SecurityAuditorAware`, `audit/AuditingConfig`, `domain/model/AuditableEntity` (Project, TextKey, Translation) |
+| 4 Історія версій (Envers), автор і час ревізії | `audit/AuditRevision`, `audit/AuditRevisionListener`, `@Audited` на сутностях |
+| 4.1 `@NotAudited` | `AuditableEntity.updatedAt` — змінюється при кожному збереженні й дублює час ревізії; також інверсні колекції `textKeys`/`translations` |
+| 5 Історія для ADMIN | `GET /api/history/{projects\|text-keys\|translations}/{id}` |
+| 6-9 Chunk-імпорт CSV | `importer/*` (`ImportConfig`: reader → `TextKeyImportProcessor` → writer, `chunk-size`, `skip-limit` у `application.yml`) |
+| 9 Власна особа імпорту | `ImportIdentityListener` (`app.import.identity = import-job`) |
+| 10 Запуск і статус | `POST /api/imports/text-keys?file=…&force=false` → 202; `GET /api/imports/{id}` |
+| 11 Повторний імпорт | той самий вміст файлу (SHA-256) → 409; `force=true` — свідомий повтор |
+| 12 Path traversal | `ImportFileResolver` (whitelist імені + normalize + realPath) |
+| 13 Міграції | `006-audit-columns`, `007-envers-audit-tables`, `008-spring-batch-schema` (`spring.batch.jdbc.initialize-schema=never`) |
+| 14 (*) Версіонування тригерами | `009-db-versioning-triggers.xml` → таблиця `projects_db_history` (лише MariaDB) |
+
+Формат CSV (UTF-8, перший рядок — заголовок): `projectName,keyName,sourceText,contextNote`. Приклади: `core-service/import-data/`.
+Каталог налаштовується `app.import.directory` / змінною `APP_IMPORT_DIRECTORY` (у Docker — `/app/import-data`).
+
+### Перевірка вручну (PowerShell; потрібен токен адміна, як у попередніх лабораторних)
+```powershell
+docker compose up -d                       # БД + Keycloak
+mvn -pl core-service spring-boot:run       # каталог за замовчуванням: core-service\import-data
+$h = @{ Authorization = "Bearer $token" } 
+
+# --- аудит: хто створив/змінив ---
+$p = Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/projects -Headers $h -ContentType "application/json" `
+     -Body '{"name":"Audit demo","sourceLanguage":"en","targetLanguage":"uk"}'
+Invoke-RestMethod -Method Put -Uri "http://localhost:8081/api/projects/$($p.id)" -Headers $h -ContentType "application/json" `
+     -Body '{"name":"Audit demo","description":"changed","sourceLanguage":"en","targetLanguage":"uk","status":"DRAFT"}'
+Invoke-RestMethod -Uri "http://localhost:8081/api/history/projects/$($p.id)" -Headers $h | ConvertTo-Json -Depth 5
+# 2 ревізії (ADD, MOD) з changedBy = ваш користувач; без токена -> 401, не-ADMIN -> 403
+
+# --- імпорт ---
+$r = Invoke-WebRequest -UseBasicParsing -Method Post -Headers $h -Uri "http://localhost:8081/api/imports/text-keys?file=text-keys-sample.csv"
+$r.StatusCode; $r.Content                                   # 202 + {"executionId":N,...}
+Invoke-RestMethod -Headers $h -Uri "http://localhost:8081/api/imports/N"   # read/write/filter/skip
+# у лозі core-service: рядки "Import skip: file=... line=4 stage=validate reason=..."
+# повторно -> 409; свідомий повтор:
+curl.exe -s -o NUL -w "%{http_code}`n" -X POST -H "Authorization: Bearer $token" "http://localhost:8081/api/imports/text-keys?file=text-keys-sample.csv"
+curl.exe -s -o NUL -w "%{http_code}`n" -X POST -H "Authorization: Bearer $token" "http://localhost:8081/api/imports/text-keys?file=text-keys-sample.csv&force=true"
+# path traversal -> 400
+curl.exe -s -w "`n%{http_code}`n" -X POST -H "Authorization: Bearer $token" "http://localhost:8081/api/imports/text-keys?file=../application.yml"
+# файл з оновленнями (змінений/незмінений/новий рядок)
+Invoke-RestMethod -Method Post -Headers $h -Uri "http://localhost:8081/api/imports/text-keys?file=text-keys-sample-v2.csv"
+
+# --- БД ---
+docker compose exec mariadb mariadb -uroot -proot tms_db -e "SELECT id,key_name,created_by,updated_by FROM text_keys WHERE key_name LIKE 'import.%'; SELECT * FROM audit_revision ORDER BY id DESC LIMIT 5; SELECT id,rev,revtype,key_name FROM text_keys_aud ORDER BY rev DESC LIMIT 5; SELECT project_id,version_no,operation,db_user,name FROM projects_db_history;"
+```
+Приклад `text-keys-sample.csv` розрахований на seed-проєкт «Limbus Company Localization» (контекст Liquibase `dev`).

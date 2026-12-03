@@ -11,4 +11,9 @@
     <include file="db/changelog/004-idempotency-keys.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/005-shedlock.xml" relativeToChangelogFile="false"/>
 
+    <include file="db/changelog/006-audit-columns.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/007-envers-audit-tables.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/008-spring-batch-schema.xml" relativeToChangelogFile="false"/>
+    <include file="db/changelog/009-db-versioning-triggers.xml" relativeToChangelogFile="false"/>
+
 </databaseChangeLog>

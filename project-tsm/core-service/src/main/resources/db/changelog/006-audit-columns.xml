@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Lab 11, task 1: службові поля аудиту у трьох таблицях (Project, TextKey, Translation).
+        Для рядків, що вже існують (seed-дані), значення беруться з DEFAULT: автор "system", час - момент міграції.
+        DEFAULT лишається в схемі й надалі: це "страхувальна сітка" для прямого SQL-вставлення в обхід застосунку.
+    -->
+    <property name="datetime6" value="DATETIME(6)" dbms="mariadb,mysql"/>
+    <property name="datetime6" value="TIMESTAMP(6)" dbms="h2"/>
+
+    <changeSet id="lab11-006-audit-columns-projects" author="tms">
+        <addColumn tableName="projects">
+            <column name="created_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="VARCHAR(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="lab11-006-audit-columns-text_keys" author="tms">
+        <addColumn tableName="text_keys">
+            <column name="created_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="VARCHAR(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="lab11-006-audit-columns-translations" author="tms">
+        <addColumn tableName="translations">
+            <column name="created_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_by" type="VARCHAR(255)" defaultValue="system">
+                <constraints nullable="false"/>
+            </column>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

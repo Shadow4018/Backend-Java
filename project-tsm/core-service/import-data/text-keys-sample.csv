@@ -1,0 +1,9 @@
+projectName,keyName,sourceText,contextNote
+Limbus Company Localization,import.welcome,Welcome!,Home page title
+Limbus Company Localization,import.goodbye,Goodbye!,
+,import.noproject,No project given,
+Limbus Company Localization,bad key name,Spaces are not allowed,
+Limbus Company Localization,import.empty,,empty text
+Limbus Company Localization,import.only3,three columns only
+No Such Project,import.x,Text,
+Limbus Company Localization,import.goodbye,Goodbye again,duplicate in file
