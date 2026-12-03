@@ -1,6 +1,8 @@
 package com.java.tms.domain.model;
 
 import jakarta.persistence.*;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,7 +20,8 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "text_keys")
-public class TextKey {
+@Audited // Lab 11: history in text_keys_aud
+public class TextKey extends AuditableEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,6 +41,7 @@ public class TextKey {
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
+    @NotAudited
     @OneToMany(mappedBy = "textKey", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Translation> translations = new ArrayList<>();
 }

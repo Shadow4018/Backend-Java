@@ -54,6 +54,11 @@ public class SecurityConfig {
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // Lab 11: history of changes and CSV imports are ADMIN-only. These rules MUST stay above
+                        // the "GET /api/** permitAll" rule: the first matching rule wins.
+                        .requestMatchers("/api/history/**").hasRole("ADMIN")
+                        .requestMatchers("/api/imports/**").hasRole("ADMIN")
+
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
 
                         // Project management is ADMIN-only — enforced here, at SecurityFilterChain level (AC6).

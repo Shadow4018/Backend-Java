@@ -60,6 +60,20 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.SERVICE_UNAVAILABLE.value()), HttpStatus.SERVICE_UNAVAILABLE);
     }
 
+    // Lab 11: 404 for a missing import execution / import file / entity history
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleNotFound(ResourceNotFoundException ex) {
+        log.info("{}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.NOT_FOUND.value()), HttpStatus.NOT_FOUND);
+    }
+
+    // Lab 11: 409 - e.g. the same CSV file was already imported
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleConflict(ConflictException ex) {
+        log.warn("Conflict: {}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.CONFLICT.value()), HttpStatus.CONFLICT);
+    }
+
     // Lab 10: the circuit breaker around the glossary is open. The fallback turned the "rejected" state into this OWN
     // exception; here it becomes 503 with a message that explains the reason (the call never reached the glossary).
     // More specific than the handler above, so Spring picks this one for it.

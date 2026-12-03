@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Lab 11, task 14 (*): версіонування засобами САМОЇ БД - тригери без жодного коду застосунку.
+        Кожен INSERT/UPDATE/DELETE рядка таблиці projects тригер дописує у projects_db_history (нова версія version_no).
+        Працює навіть для змін, зроблених в обхід застосунку (ручний SQL у консолі) - саме цим відрізняється від Envers.
+        Мінус: БД не знає, ХТО зі застосунку це зробив (бачить лише db_user = користувача БД), тому для відповіді
+        "хто" основним лишається Envers. Лише для MariaDB/MySQL; у тестах (H2) цей changeSet пропускається.
+        Тіло кожного тригера - ОДИН оператор, тож розділювачі (DELIMITER) не потрібні.
+    -->
+    <changeSet id="lab11-009-create-projects-db-history" author="tms" dbms="mariadb,mysql">
+        <sql>
+            CREATE TABLE projects_db_history (
+                history_id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                project_id INT NOT NULL,
+                version_no INT NOT NULL,
+                operation CHAR(1) NOT NULL,
+                changed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+                db_user VARCHAR(128) NOT NULL,
+                name VARCHAR(255),
+                description TEXT,
+                source_language VARCHAR(16),
+                target_language VARCHAR(16),
+                status VARCHAR(32),
+                created_by VARCHAR(255),
+                updated_by VARCHAR(255),
+                UNIQUE KEY uq_projects_db_history_version (project_id, version_no)
+            )
+        </sql>
+        <rollback>
+            <sql>DROP TABLE projects_db_history</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="lab11-009-trigger-projects-insert" author="tms" dbms="mariadb,mysql">
+        <sql splitStatements="false">
+            CREATE TRIGGER trg_projects_ai AFTER INSERT ON projects FOR EACH ROW
+            INSERT INTO projects_db_history (project_id, version_no, operation, db_user, name, description, source_language, target_language, status, created_by, updated_by)
+            VALUES (NEW.id,
+                    (SELECT COALESCE(MAX(h.version_no), 0) + 1 FROM projects_db_history h WHERE h.project_id = NEW.id),
+                    'I', USER(), NEW.name, NEW.description, NEW.source_language, NEW.target_language, NEW.status, NEW.created_by, NEW.updated_by)
+        </sql>
+        <rollback>
+            <sql>DROP TRIGGER trg_projects_ai</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="lab11-009-trigger-projects-update" author="tms" dbms="mariadb,mysql">
+        <sql splitStatements="false">
+            CREATE TRIGGER trg_projects_au AFTER UPDATE ON projects FOR EACH ROW
+            INSERT INTO projects_db_history (project_id, version_no, operation, db_user, name, description, source_language, target_language, status, created_by, updated_by)
+            VALUES (NEW.id,
+                    (SELECT COALESCE(MAX(h.version_no), 0) + 1 FROM projects_db_history h WHERE h.project_id = NEW.id),
+                    'U', USER(), NEW.name, NEW.description, NEW.source_language, NEW.target_language, NEW.status, NEW.created_by, NEW.updated_by)
+        </sql>
+        <rollback>
+            <sql>DROP TRIGGER trg_projects_au</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="lab11-009-trigger-projects-delete" author="tms" dbms="mariadb,mysql">
+        <sql splitStatements="false">
+            CREATE TRIGGER trg_projects_ad AFTER DELETE ON projects FOR EACH ROW
+            INSERT INTO projects_db_history (project_id, version_no, operation, db_user, name, description, source_language, target_language, status, created_by, updated_by)
+            VALUES (OLD.id,
+                    (SELECT COALESCE(MAX(h.version_no), 0) + 1 FROM projects_db_history h WHERE h.project_id = OLD.id),
+                    'D', USER(), OLD.name, OLD.description, OLD.source_language, OLD.target_language, OLD.status, OLD.created_by, OLD.updated_by)
+        </sql>
+        <rollback>
+            <sql>DROP TRIGGER trg_projects_ad</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>

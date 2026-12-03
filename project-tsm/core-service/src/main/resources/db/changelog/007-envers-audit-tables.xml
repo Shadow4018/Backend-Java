@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Lab 11, task 4 + 13: таблиці Hibernate Envers створює ТІЛЬКИ Liquibase (hbm2ddl вимкнено).
+        audit_revision - "ревізія" = одна транзакція, що змінила аудитовані сутності: номер, час і автор.
+        <table>_aud - знімок рядка на кожну ревізію (rev -> audit_revision.id, revtype: 0 створено, 1 змінено, 2 видалено).
+        Ключ (id, rev); зовнішніх ключів на основні таблиці НЕМАЄ - історія має пережити видалення рядка.
+        Колонки updated_at у *_aud немає: поле позначено @NotAudited (див. AuditableEntity).
+    -->
+    <property name="datetime6" value="DATETIME(6)" dbms="mariadb,mysql"/>
+    <property name="datetime6" value="TIMESTAMP(6)" dbms="h2"/>
+
+    <changeSet id="lab11-007-create-audit-revision" author="tms">
+        <createTable tableName="audit_revision">
+            <column name="id" type="INT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="revision_time" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="username" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="lab11-007-create-projects-aud" author="tms">
+        <createTable tableName="projects_aud">
+            <column name="id" type="INT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_projects_aud"/>
+            </column>
+            <column name="rev" type="INT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_projects_aud"/>
+            </column>
+            <column name="revtype" type="TINYINT"/>
+            <column name="name" type="VARCHAR(255)"/>
+            <column name="description" type="TEXT"/>
+            <column name="source_language" type="VARCHAR(16)"/>
+            <column name="target_language" type="VARCHAR(16)"/>
+            <column name="status" type="VARCHAR(32)"/>
+            <column name="created_at" type="${datetime6}"/>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="updated_by" type="VARCHAR(255)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="projects_aud" baseColumnNames="rev"
+                                 constraintName="fk_projects_aud_rev"
+                                 referencedTableName="audit_revision" referencedColumnNames="id"/>
+    </changeSet>
+
+    <changeSet id="lab11-007-create-text_keys-aud" author="tms">
+        <createTable tableName="text_keys_aud">
+            <column name="id" type="INT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_text_keys_aud"/>
+            </column>
+            <column name="rev" type="INT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_text_keys_aud"/>
+            </column>
+            <column name="revtype" type="TINYINT"/>
+            <column name="key_name" type="VARCHAR(255)"/>
+            <column name="source_text" type="TEXT"/>
+            <column name="context_note" type="TEXT"/>
+            <column name="project_id" type="INT"/>
+            <column name="created_at" type="${datetime6}"/>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="updated_by" type="VARCHAR(255)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="text_keys_aud" baseColumnNames="rev"
+                                 constraintName="fk_text_keys_aud_rev"
+                                 referencedTableName="audit_revision" referencedColumnNames="id"/>
+    </changeSet>
+
+    <changeSet id="lab11-007-create-translations-aud" author="tms">
+        <createTable tableName="translations_aud">
+            <column name="id" type="INT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_translations_aud"/>
+            </column>
+            <column name="rev" type="INT">
+                <constraints nullable="false" primaryKey="true" primaryKeyName="pk_translations_aud"/>
+            </column>
+            <column name="revtype" type="TINYINT"/>
+            <column name="text_key_id" type="INT"/>
+            <column name="language_code" type="VARCHAR(16)"/>
+            <column name="translated_text" type="TEXT"/>
+            <column name="translator_name" type="VARCHAR(255)"/>
+            <column name="status" type="VARCHAR(32)"/>
+            <column name="comment" type="VARCHAR(1000)"/>
+            <column name="created_at" type="${datetime6}"/>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="updated_by" type="VARCHAR(255)"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="translations_aud" baseColumnNames="rev"
+                                 constraintName="fk_translations_aud_rev"
+                                 referencedTableName="audit_revision" referencedColumnNames="id"/>
+    </changeSet>
+
+</databaseChangeLog>
