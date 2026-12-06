@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <title>Підтвердження проєкту</title>
+    <style><#include "_styles.css"></style>
+</head>
+<body>
+
+<h1>Підтвердження проєкту</h1>
+<p class="meta">Документ № ${doc.documentNumber} &#183; сформовано ${doc.generatedAt}</p>
+
+<table class="info">
+    <tr><td class="label">Проєкт</td><td><b>${doc.projectName}</b></td></tr>
+    <tr><td class="label">Опис</td><td>${doc.description}</td></tr>
+    <tr><td class="label">Мовна пара</td><td>${doc.languagePair}</td></tr>
+    <tr><td class="label">Статус проєкту</td><td>${doc.projectStatus}</td></tr>
+</table>
+
+<h2>Текстові ключі та затверджені переклади</h2>
+<table class="data">
+    <thead>
+    <tr>
+        <th>№</th><th>Ключ</th><th>Оригінал</th><th>Переклад</th><th>Перекладач</th><th>Статус</th>
+    </tr>
+    </thead>
+    <tbody>
+    <#list doc.lines as line>
+    <tr>
+        <td class="num">${line.number}</td>
+        <td>${line.keyName}</td>
+        <td>${line.sourceText}</td>
+        <td>${line.translation}</td>
+        <td>${line.translator}</td>
+        <td>${line.status}</td>
+    </tr>
+    </#list>
+    </tbody>
+</table>
+
+<table class="totals">
+    <tr><td>Усього ключів</td><td class="value">${doc.keysCount}</td></tr>
+    <tr><td>Затверджено</td><td class="value">${doc.approvedCount}</td></tr>
+    <tr><td>На розгляді</td><td class="value">${doc.pendingCount}</td></tr>
+    <tr><td>Без перекладу</td><td class="value">${doc.missingCount}</td></tr>
+    <tr class="grand"><td>Готовність</td><td class="value">${doc.coverage}</td></tr>
+</table>
+
+<p class="footnote">Документ сформовано автоматично й дійсний без підпису.</p>
+</body>
+</html>

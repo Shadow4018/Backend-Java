@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <title>Звіт про переклади</title>
+    <style><#include "_styles.css"></style>
+</head>
+<body>
+
+<h1>Звіт про переклади</h1>
+<p class="meta">Сформовано ${doc.generatedAt} &#183; користувач: ${doc.generatedBy} &#183; записів: ${doc.total}</p>
+
+<table class="data">
+    <thead>
+    <tr>
+        <th>№</th><th>Проєкт</th><th>Ключ</th><th>Мова</th><th>Перекладач</th><th>Статус</th><th>Оновлено</th>
+    </tr>
+    </thead>
+    <tbody>
+    <#list doc.rows as row>
+    <tr>
+        <td class="num">${row.number}</td>
+        <td>${row.project}</td>
+        <td>${row.keyName}</td>
+        <td>${row.language}</td>
+        <td>${row.translator}</td>
+        <td>${row.status}</td>
+        <td>${row.updatedAt}</td>
+    </tr>
+    </#list>
+    </tbody>
+</table>
+
+<table class="totals">
+    <tr><td>Затверджено</td><td class="value">${doc.approved}</td></tr>
+    <tr><td>На розгляді</td><td class="value">${doc.pending}</td></tr>
+    <tr><td>Відхилено</td><td class="value">${doc.rejected}</td></tr>
+    <tr class="grand"><td>Усього</td><td class="value">${doc.total}</td></tr>
+</table>
+</body>
+</html>

@@ -46,6 +46,15 @@ app:
     skip-limit: ${APP_IMPORT_SKIP_LIMIT:10}
     # власна "особа" імпорту: саме її видно в createdBy/updatedBy та в історії Envers
     identity: import-job
+  # Lab 12: PDF-звіти. Усі числа й шляхи - тут, а не в коді.
+  reports:
+    # зона, у якій друкуються дати в документах (обчислюється в Java, не в шаблоні)
+    zone: Europe/Kyiv
+    # скільки записів максимум у адміністративному звіті; більше - зрозуміла помилка 422 замість "зависання" сервісу
+    max-rows: ${APP_REPORTS_MAX_ROWS:500}
+    # шрифти ВБУДОВУЮТЬСЯ в PDF (кирилиця); наявність перевіряється під час старту програми
+    font-regular: classpath:fonts/DejaVuSans.ttf
+    font-bold: classpath:fonts/DejaVuSans-Bold.ttf
   security:
     # після виходу з застосунку виходимо і з Keycloak (SSO-сесії)
     logout-url: http://localhost:8080/realms/course-realm/protocol/openid-connect/logout?client_id=backend-app&post_logout_redirect_uri=http://localhost:8081/tsm.html

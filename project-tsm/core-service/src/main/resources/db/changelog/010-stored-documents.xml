@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Lab 12, tasks 7-8: готові PDF, збережені ЗАДЛЯ ІДЕМПОТЕНТНОСТІ. Ключ документа - (doc_type, entity_id), тож для
+        одного й того ж замовлення другий документ не з'являється: повторний запит (також після перезапуску програми)
+        повертає збережені байти. UNIQUE-обмеження - останній рубіж проти двох паралельних запитів.
+    -->
+    <property name="datetime6" value="DATETIME(6)" dbms="mariadb,mysql"/>
+    <property name="datetime6" value="TIMESTAMP(6)" dbms="h2"/>
+    <property name="blobtype" value="LONGBLOB" dbms="mariadb,mysql"/>
+    <property name="blobtype" value="BLOB" dbms="h2"/>
+
+    <changeSet id="lab12-010-create-stored-documents" author="tms">
+        <createTable tableName="stored_documents">
+            <column name="id" type="BIGINT" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="doc_type" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="entity_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content" type="${blobtype}">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sha256" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="${datetime6}" defaultValueComputed="CURRENT_TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint tableName="stored_documents" columnNames="doc_type, entity_id"
+                             constraintName="uq_stored_documents_doc"/>
+    </changeSet>
+
+</databaseChangeLog>

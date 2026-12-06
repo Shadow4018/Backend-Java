@@ -52,6 +52,10 @@
         <!-- Lab 10: fault tolerance (retry + circuit breaker) and a cluster-wide lock for scheduled methods -->
         <resilience4j.version>2.3.0</resilience4j.version>
         <shedlock.version>6.8.0</shedlock.version>
+        <!-- Lab 12: checked on Maven Central on 2026-12-05. openhtmltopdf 1.2.x is only days old, so the
+             newest release at least a month old (1.1.100, PDFBox 3.0.8) is used; FreeMarker 2.3.35 is the latest 2.3.x. -->
+        <openhtmltopdf.version>1.1.100</openhtmltopdf.version>
+        <freemarker.version>2.3.35</freemarker.version>
     </properties>
 
     <dependencyManagement>
@@ -69,6 +73,11 @@
                 <groupId>io.github.resilience4j</groupId>
                 <artifactId>resilience4j-spring-boot3</artifactId>
                 <version>${resilience4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.github.openhtmltopdf</groupId>
+                <artifactId>openhtmltopdf-pdfbox</artifactId>
+                <version>${openhtmltopdf.version}</version>
             </dependency>
             <dependency>
                 <groupId>net.javacrumbs.shedlock</groupId>

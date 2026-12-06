@@ -74,6 +74,20 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.CONFLICT.value()), HttpStatus.CONFLICT);
     }
 
+    // Lab 12, task 5: the admin report would be too big -> a clear 422, not a hung request or an out-of-memory error
+    @ExceptionHandler(com.java.tms.report.ReportTooLargeException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleReportTooLarge(com.java.tms.report.ReportTooLargeException ex) {
+        log.warn("{}", ex.getMessage());
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.UNPROCESSABLE_ENTITY.value()), HttpStatus.UNPROCESSABLE_ENTITY);
+    }
+
+    // Lab 12, task 6: a template/renderer failure is an ERROR response (JSON, 500) - the client never gets a half-built PDF
+    @ExceptionHandler(com.java.tms.report.ReportGenerationException.class)
+    public ResponseEntity<ApplicationErrorResponse> handleReportGeneration(com.java.tms.report.ReportGenerationException ex) {
+        log.error("Document generation failed", ex);
+        return new ResponseEntity<>(new ApplicationErrorResponse(ex, HttpStatus.INTERNAL_SERVER_ERROR.value()), HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
     // Lab 10: the circuit breaker around the glossary is open. The fallback turned the "rejected" state into this OWN
     // exception; here it becomes 503 with a message that explains the reason (the call never reached the glossary).
     // More specific than the handler above, so Spring picks this one for it.

@@ -16,4 +16,6 @@
     <include file="db/changelog/008-spring-batch-schema.xml" relativeToChangelogFile="false"/>
     <include file="db/changelog/009-db-versioning-triggers.xml" relativeToChangelogFile="false"/>
 
+    <include file="db/changelog/010-stored-documents.xml" relativeToChangelogFile="false"/>
+
 </databaseChangeLog>

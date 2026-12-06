@@ -59,6 +59,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/history/**").hasRole("ADMIN")
                         .requestMatchers("/api/imports/**").hasRole("ADMIN")
 
+                        // Lab 12: the admin report is ADMIN-only; the client documents need a logged-in user.
+                        // Above the "GET /api/** permitAll" rule on purpose: the first matching rule wins.
+                        .requestMatchers("/api/reports/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/projects/*/confirmation.pdf").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/translations/*/receipt.pdf").authenticated()
+
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
 
                         // Project management is ADMIN-only — enforced here, at SecurityFilterChain level (AC6).

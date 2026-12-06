@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="uk">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
+    <title>Квитанція про затвердження перекладу</title>
+    <style><#include "_styles.css"></style>
+</head>
+<body>
+
+<h1>Квитанція про затвердження перекладу</h1>
+<p class="meta">Квитанція № ${doc.receiptNumber} &#183; сформовано ${doc.generatedAt}</p>
+
+<table class="info">
+    <tr><td class="label">Проєкт</td><td><b>${doc.project}</b></td></tr>
+    <tr><td class="label">Ключ</td><td>${doc.keyName}</td></tr>
+    <tr><td class="label">Мова перекладу</td><td>${doc.languageCode}</td></tr>
+    <tr><td class="label">Перекладач</td><td>${doc.translator}</td></tr>
+    <tr><td class="label">Затверджено</td><td>${doc.approvedAt} (${doc.approvedBy})</td></tr>
+    <tr><td class="label">Коментар</td><td>${doc.comment}</td></tr>
+</table>
+
+<h2>Оригінал</h2>
+<div class="quote">${doc.sourceText}</div>
+
+<h2>Затверджений переклад</h2>
+<div class="quote">${doc.translatedText}</div>
+
+<div class="stamp">ПЕРЕКЛАД ЗАТВЕРДЖЕНО</div>
+
+<p class="footnote">Квитанцію сформовано один раз і збережено: повторні запити повертають цей самий документ.</p>
+</body>
+</html>

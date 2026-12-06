@@ -83,6 +83,15 @@
             <groupId>org.hibernate.orm</groupId>
             <artifactId>hibernate-envers</artifactId>
         </dependency>
+        <!-- Lab 12: HTML templates (FreeMarker, used as a library - no view resolver) -> PDF (openhtmltopdf on PDFBox) -->
+        <dependency>
+            <groupId>org.freemarker</groupId>
+            <artifactId>freemarker</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+        </dependency>
         <!-- Lab 8: RabbitMQ client (Spring AMQP) - the service PUBLISHES domain events -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

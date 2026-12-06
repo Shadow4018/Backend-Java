@@ -319,7 +319,7 @@ mvn -pl core-service spring-boot:run "-Dspring-boot.run.arguments=--server.port=
 ```powershell
 docker compose up -d                       # БД + Keycloak
 mvn -pl core-service spring-boot:run       # каталог за замовчуванням: core-service\import-data
-$h = @{ Authorization = "Bearer $token" } 
+$h = @{ Authorization = "Bearer $token" }
 
 # --- аудит: хто створив/змінив ---
 $p = Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/projects -Headers $h -ContentType "application/json" `
@@ -346,3 +346,47 @@ Invoke-RestMethod -Method Post -Headers $h -Uri "http://localhost:8081/api/impor
 docker compose exec mariadb mariadb -uroot -proot tms_db -e "SELECT id,key_name,created_by,updated_by FROM text_keys WHERE key_name LIKE 'import.%'; SELECT * FROM audit_revision ORDER BY id DESC LIMIT 5; SELECT id,rev,revtype,key_name FROM text_keys_aud ORDER BY rev DESC LIMIT 5; SELECT project_id,version_no,operation,db_user,name FROM projects_db_history;"
 ```
 Приклад `text-keys-sample.csv` розрахований на seed-проєкт «Limbus Company Localization» (контекст Liquibase `dev`).
+
+---
+
+# Lab 12 — Reporting (PDF: FreeMarker + openhtmltopdf)
+
+**Версії (перевірено на Maven Central 2026-12-05):** `io.github.openhtmltopdf:openhtmltopdf-pdfbox:1.1.100` (PDFBox 3.0.8; гілка 1.2.x вийшла лише днями раніше, тож узято найновіший випуск, якому понад місяць) і `org.freemarker:freemarker:2.3.35`. Версії — у `pom.xml` (`openhtmltopdf.version`, `freemarker.version`).
+
+| Завдання | Де |
+|---|---|
+| 1 Бібліотеки, шаблонізатор, залежності | `pom.xml`, `report/ReportConfig` (FreeMarker як бібліотека, шаблони `reports/templates/*.ftlx`), `report/PdfRenderer` |
+| 2 Клієнтський документ, спільний CSS через `#include` | `project-confirmation.ftlx`, `_styles.css`; `GET /api/projects/{id}/confirmation.pdf` |
+| 3 Окремі DTO для друку, обчислення в Java | `report/doc/*`, `ReportDataService`, `ReportFormats` (дати, часова зона, відсотки) |
+| 4 Кирилиця: шрифт вбудовано, перевірка на старті | `resources/fonts/DejaVuSans*.ttf`, `report/PdfFonts` |
+| 5 Адмін-звіт: номери сторінок, шапка таблиці на кожній сторінці, ліміт | `translations-report.ftlx`, `GET /api/reports/translations.pdf` (ADMIN), `app.reports.max-rows` → 422 |
+| 6 Помилка шаблону/рендеру ≠ напівпорожній файл | PDF збирається повністю в пам'яті; будь-який збій → `ReportGenerationException` → JSON 500 |
+| 7-8 Ще один PDF, збережений для ідемпотентності | `translation-receipt.ftlx`, `GET /api/translations/{id}/receipt.pdf`, таблиця `stored_documents` (міграція `010`), `StoredDocumentService` |
+
+Доступ: звіт — лише ADMIN; підтвердження проєкту й квитанція — будь-який авторизований користувач (`SecurityConfig`).
+Шрифти DejaVu вбудовано в PDF, тому на сервері/в Docker-образі системні шрифти не потрібні. Ліцензія шрифтів: `fonts/LICENSE-DejaVu.txt`.
+
+### Перевірка вручну (PowerShell)
+```powershell
+$base = "http://localhost:8081"; $h = @{ Authorization = "Bearer $token" }
+New-Item -ItemType Directory -Force out | Out-Null
+
+# 1) клієнтський документ
+Invoke-WebRequest -UseBasicParsing -Headers $h -Uri "$base/api/projects/1/confirmation.pdf" -OutFile out\confirmation.pdf
+
+# 2) адмін-звіт (спершу можна додати багато рядків, щоб вийшло кілька сторінок)
+docker compose exec mariadb mariadb -uroot -proot tms_db -e "INSERT INTO translations (text_key_id, language_code, translated_text, translator_name, status) SELECT (SELECT MIN(id) FROM text_keys), 'uk', CONCAT('Demo translation ', seq), 'demo', 'PENDING' FROM seq_1_to_120;"
+Invoke-WebRequest -UseBasicParsing -Headers $h -Uri "$base/api/reports/translations.pdf" -OutFile out\report.pdf
+
+# 3) ліміт: перезапустіть core-service з $env:APP_REPORTS_MAX_ROWS="5" -> 422 і зрозуміле повідомлення
+curl.exe -s -w "`nHTTP %{http_code}`n" -H "Authorization: Bearer $token" "$base/api/reports/translations.pdf"
+
+# 4) ідемпотентна квитанція (переклад має бути APPROVED: PATCH /api/translations/{id}/approve)
+$r1 = Invoke-WebRequest -UseBasicParsing -Headers $h -Uri "$base/api/translations/1/receipt.pdf" -OutFile out\receipt1.pdf -PassThru
+$r2 = Invoke-WebRequest -UseBasicParsing -Headers $h -Uri "$base/api/translations/1/receipt.pdf" -OutFile out\receipt2.pdf -PassThru
+$r1.Headers["X-Document-Source"], $r2.Headers["X-Document-Source"]      # generated, stored
+$r1.Headers["X-Document-Sha256"], $r2.Headers["X-Document-Sha256"]     # однакові
+(Get-FileHash out\receipt1.pdf).Hash -eq (Get-FileHash out\receipt2.pdf).Hash   # True
+docker compose exec mariadb mariadb -uroot -proot tms_db -e "SELECT id,doc_type,entity_id,LENGTH(content) bytes,sha256,created_at,created_by FROM stored_documents;"
+# перезапустіть core-service і повторіть запит: X-Document-Source = stored, той самий sha256
+```
